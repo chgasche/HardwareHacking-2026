@@ -116,7 +116,7 @@ After that, it's time to edit the `MainActivity`. As source, I refer to
 * <https://github.com/Lindronics/flir_app/blob/master/app/src/main/java/com/lindronics/flirapp/activities/MainActivity.java>
 * <https://github.com/Lindronics/flir_app/blob/master/app/src/main/java/com/lindronics/flirapp/camera/CameraHandler.java>
 
-Regarding the UI, there is `activity_main.xml` in the folder `res/layout`. There, a new `thermalImageView` is created:
+Regarding the UI, there is [`activity_main.xml`](./app/src/main/res/layout/activity_main.xml) in the folder `res/layout`. There, a new `thermalImageView` is created:
 ```xml
 <ImageView
     android:id="@+id/thermalImageView"
@@ -136,7 +136,7 @@ To generate a plot underneath the image, let's follow
 
 and create a [Robinhood Spark](https://github.com/robinhood/spark):
 
-In the file `build.gradle.kts`, add dependencies:
+In the file [`build.gradle.kts`](./build.gradle.kts), add dependencies:
 ```java
 implementation("com.robinhood.spark:spark:1.2.0")
 ```
@@ -150,7 +150,7 @@ Add a `<com.robinhood.spark.SparkView>` to the activity's XML below the `<FrameL
     android:layout_height="match_parent" />
 ```
 
-#### Modify the `MainActivity.kt`:
+#### Modify the [`MainActivity.kt`](./app/src/main/java/com/example/flirlogger/MainActivity.kt):
 
 Add imports
 ```java
@@ -241,17 +241,21 @@ These features were implemented:
 * Use object-detection (e.g. YOLO)
 * Alert capabilities (play sound, send message)
 * More sophisticated graph analysis
-`apk` packaging, approval for Play store, iOS
+* `apk` packaging, approval for Play store, iOS
 * Local file library (logs and pics) with cloud support
 
 
 # Experiments
 
-In the practical part of this project, the surface temperature of a [Netgear AirCard 790S](https://www.downloads.netgear.com/files/GDC/datasheet/en/AC790.pdf) pocket router hotspot (accessing mobile 4G internet via SIM) was measured. For this,  *FlirLogger* was capturing on a 1-second interval.
+In the practical part of this project, the surface temperature of a [Netgear AirCard 790S](https://www.downloads.netgear.com/files/GDC/datasheet/en/AC790.pdf) pocket router hotspot (accessing mobile 4G internet via SIM) was measured under different workload. For this, *FlirLogger* was capturing on a 1-second interval.
+
+![Experiment Setup](./images/experimental_setup.jpg)
 
 Simultaneously, the network traffic was captured using Windows' native tool `perfmon.exe`. In this tool, total traffic speed (KB/s) on the Wireless network adapter was set as metrics. A graph is displayed (see below), and the measurement can also be exported as a csv file.
 
-![Network Traffic Capture using Windows' `perfmon.exe`](./images/perfmon.png)
+
+![Network Traffic Capture using Windows' `perfmon.exe`](./images/perfmon_exe.png)
+![Network Traffic graph](./images/perfmon.png)
 
 
 ## Measurements #1 and #2
@@ -270,9 +274,9 @@ Two measurements were conducted under the same experimental protocol:
 | 17:57-22:47 | 4:50 min      | Idle/Switching    | minimal        |
 | **total:**  | **22:30 min** |                   |                |
 
-Firstly, some simple web-browsing (*Wikipedia*, *newspapers*) was done during four minutes. After one minute of break, *YouTube* and *YLE Areena* were opened and streamed for another four minutes. After a short break, a 1.4GB download was initiated, and stopped after ~4 minutes. The measurement concluded with a ~5-minute cooldown.
+Firstly, some simple web-browsing (*Wikipedia*, *newspapers*) was done during four minutes. After a half minute of break, *YouTube* and *YLE Areena* were opened and streamed for another four minutes. After a short break, a 1.4GB download was initiated, (and stopped after ~4 minutes). The measurement concluded with a ~5-minute cooldown.
 
-The measurement was conducted twice with similar activities. There was a 5-minute break in between. 
+The measurement was conducted twice with similar activities. There was a 5-minute break in between measurement #1 and #2. 
 
 
 # Results
@@ -281,7 +285,9 @@ The csv files were post-processed in R statistics with help of Google AI. The fo
 
 ![Traffic and Temperature](./images/Rplot.png)
 
-* The peak in download traffic, especially when the download was initiated, caused indeed a noticeable increase in router temperature. The effect occurred with a delay. Furthermore, cooling down took several minutes. 
+* The peak in traffic load, especially when the download was initiated, caused indeed a noticeable increase in router temperature. The effect occurred with a delay. Furthermore, cooling down took several minutes. 
+
+* When the target device was already heated up, it was nearly impossible to spot anymore temperature difference. This applied particularly to smartphones or laptops. 
 
 * The download speed was much higher in the first measurement. This might be due speed reductions (by the mobile carrier), or unstable 4G network connection?!
 
@@ -292,14 +298,16 @@ The csv files were post-processed in R statistics with help of Google AI. The fo
 
 # Conclusion
 
-Increased network traffic caused the surface temperature to rise. This induces an attack surface using thermal imaging. Attackers can (from distance) measure the temperature and make deductions about the network load. The precision might be too limited for side-channel attacks, for e.g. on CPU/GPU units. But still it could be detected whether systems are idle or not.  
+Increased network traffic caused the router's surface temperature to rise. This induces an attack surface using thermal imaging. Attackers can (from distance) measure the temperature and make deductions about the network load. The precision might be too limited for side-channel attacks, for e.g. on CPU/GPU units. But still it could be detected whether systems are idle or not.  
 
 # Summary
 
-This project demonstrated an attack vector using thermal imaging using a [Flir One Pro](https://www.flir.com/products/flir-one-pro/) heat sensor. The camera was attached via USB-C to a smartphone. An Android app **FlirLogger** was successfully developed and tested on a Samsung A18 smartphone to display the heat map and log the maximum surface temperature of a Pocket WiFi router. Experiments showed a rise in heat emission under increased network traffic load (when e.g. large files are downloaded or streaming occurs).  
+This project demonstrated an attack vector using thermal imaging using a [Flir One Pro](https://www.flir.com/products/flir-one-pro/) heat sensor. The camera is attached via USB-C to a smartphone. An Android app **FlirLogger** was successfully developed, rolled out and tested on a Samsung A18 smartphone to display the heat map and log the maximum surface temperature of a Pocket Wi-Fi router. Experiments showed a rise in heat accumulation under increased network traffic load (when e.g. large files are downloaded or streaming occurs).  
 
 
 ![Screenshot of measuring a fridge](./images/screenshot2.jpg)
+
+![Flir One Pro](./images/flir.jpg)
 
 # References
 
