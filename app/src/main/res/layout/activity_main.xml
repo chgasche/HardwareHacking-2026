@@ -5,6 +5,8 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:keepScreenOn="true"
+    android:fitsSystemWindows="true"
     tools:context=".MainActivity">
 
     <com.google.android.material.appbar.MaterialToolbar
@@ -26,48 +28,132 @@
         android:layout_height="0dp"
         android:contentDescription="Thermal Image"
         android:scaleType="fitCenter"
-        app:layout_constraintBottom_toTopOf="@+id/maxTempText"
+        app:layout_constraintBottom_toTopOf="@+id/tempAndPaletteRow"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/materialToolbar" />
 
-    <TextView
-        android:id="@+id/maxTempText"
+    <LinearLayout
+        android:id="@+id/tempAndPaletteRow"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp"
-        android:text="Max: -- °C"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@+id/sparkview"
+        android:paddingVertical="4dp"
+        app:layout_constraintBottom_toTopOf="@+id/sparkContainer"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toStartOf="parent">
 
-    <com.robinhood.spark.SparkView
-        android:id="@+id/sparkview"
+        <TextView
+            android:id="@+id/maxTempText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Max: -- °C"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:text="Palette:"
+            android:textSize="14sp" />
+
+        <Spinner
+            android:id="@+id/paletteSpinner"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/sparkContainer"
         android:layout_width="0dp"
         android:layout_height="160dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="12dp"
-        android:background="#FAFAFA"
-        app:layout_constraintBottom_toTopOf="@+id/saveLogButton"
+        app:layout_constraintBottom_toTopOf="@+id/bottomControls"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:spark_animateChanges="false"
-        app:spark_baseLineColor="#CCCCCC"
-        app:spark_lineColor="?attr/colorPrimary"
-        app:spark_lineWidth="3dp"
-        app:spark_scrubEnabled="true" />
+        app:layout_constraintStart_toStartOf="parent">
 
-    <Button
-        android:id="@+id/saveLogButton"
-        android:layout_width="wrap_content"
+        <com.robinhood.spark.SparkView
+            android:id="@+id/sparkview"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#F4F4F4"
+            app:spark_animateChanges="false"
+            app:spark_baseLineColor="#CCCCCC"
+            app:spark_lineColor="?attr/colorPrimary"
+            app:spark_lineWidth="3dp"
+            app:spark_scrubEnabled="true" />
+
+        <TextView
+            android:id="@+id/recordCountText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="8dp"
+            android:text="0 Records"
+            android:textColor="#666666"
+            android:textSize="14sp" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/bottomControls"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="18dp"
-        android:layout_marginBottom="42dp"
-        android:text="Save Log"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="24dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Interval:"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/intervalInput"
+            android:layout_width="44dp"
+            android:layout_height="48dp"
+            android:gravity="center"
+            android:hint="0.5"
+            android:inputType="numberDecimal"
+            android:maxLines="1"
+            android:text="0.5"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="s"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/saveLogButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:enabled="false"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="Save" />
+
+        <Button
+            android:id="@+id/toggleLogButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#2E7D32"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="Start Log"
+            android:textColor="@android:color/white" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

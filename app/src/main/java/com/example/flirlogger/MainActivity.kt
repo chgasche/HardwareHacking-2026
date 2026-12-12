@@ -5,8 +5,15 @@ import android.widget.Button
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import android.os.Bundle
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.widget.ImageView
 import android.widget.TextView
+import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.Spinner
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.flir.thermalsdk.ErrorCode
@@ -37,7 +44,14 @@ class MainActivity : AppCompatActivity() {
     // Variables
     private lateinit var imageView: ImageView
     private lateinit var maxTempText: TextView
+    private lateinit var recordCountText: TextView
     private val sparkAdapter = TempSparkAdapter()
+    private var selectedPaletteName = "Lava"
+    private var isLogging = false
+    private var lastLoggedTimeMs = 0L
+    private lateinit var intervalInput: EditText
+    private lateinit var saveLogButton: Button
+
     private var camera: Camera? = null
     private var stream: Stream? = null
     private var connected = false
@@ -57,8 +71,10 @@ class MainActivity : AppCompatActivity() {
 
         imageView = findViewById(R.id.thermalImageView)
         maxTempText = findViewById(R.id.maxTempText)
+        recordCountText = findViewById(R.id.recordCountText)
         val sparkView = findViewById<SparkView>(R.id.sparkview)
         sparkView.adapter = sparkAdapter
+        intervalInput = findViewById(R.id.intervalInput)
 
         // Start Thermal SDK
         ThermalSdkAndroid.init(applicationContext)
@@ -75,54 +91,96 @@ class MainActivity : AppCompatActivity() {
             override fun onDiscoveryError(ci: CommunicationInterface, err: ErrorCode) {}
         }, comm)
 
+        // Palette Dropdown
+        val paletteSpinner = findViewById<Spinner>(R.id.paletteSpinner)
+        val palettes = listOf("Lava", "Iron", "Rainbow", "Arctic", "Gray")
+        paletteSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, palettes)
+        paletteSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                selectedPaletteName = palettes[pos]
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
+        // Start / Stop button
+        val toggleLogButton = findViewById<Button>(R.id.toggleLogButton)
+        toggleLogButton.setOnClickListener {
+            isLogging = !isLogging
+            intervalInput.isEnabled = !isLogging
+            if (isLogging) {
+                toggleLogButton.text = "Stop Log"
+                toggleLogButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#C62828")) // Red
+
+                // Clear previous measurements upon restart
+                sparkAdapter.clear()
+                recordCountText.text = "0 Records"
+
+                saveLogButton.isEnabled = false
+                lastLoggedTimeMs = System.currentTimeMillis()
+            } else {
+                toggleLogButton.text = "Start Log"
+                toggleLogButton.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2E7D32")) // Green
+                saveLogButton.isEnabled = sparkAdapter.getLogs().isNotEmpty()
+            }
+        }
+
         // Save Log button
-        findViewById<Button>(R.id.saveLogButton).setOnClickListener {
+        saveLogButton = findViewById(R.id.saveLogButton)
+        saveLogButton.isEnabled = false
+        saveLogButton.setOnClickListener {
             if (sparkAdapter.getLogs().isNotEmpty()) {
                 saveCSVLauncher.launch("flir_log_${System.currentTimeMillis()}.csv")
             }
         }
+
     }
 
 
     private fun startStream(identity: Identity) {
         lifecycleScope.launch(Dispatchers.IO) {
+            // Start the camera
             camera = Camera().apply {
                 connect(identity, { connected = false }, ConnectParameters())
             }
             stream = camera?.streams?.firstOrNull { it.isThermal }
             val streamer = stream?.let { ThermalStreamer(it) } ?: return@launch
 
+            // Start streamer
             stream?.start({
-                streamer.update()
-
-                // Bitmap
-                val dc = streamer.image ?: return@start
-                val bmp = BitmapAndroid.createBitmap(dc).bitMap
-
-                // Temperature
                 var maxVal: Double? = null
                 streamer.withThermalImage { thermalImage ->
-                    // Color Palette
                     thermalImage.palette = PaletteManager.getDefaultPalettes().firstOrNull {
-                        it.name.equals("lava", ignoreCase = true)
+                        it.name.equals(selectedPaletteName, ignoreCase = true)
                     } ?: PaletteManager.getDefaultPalettes().first()
 
-                    // Temperature
                     thermalImage.temperatureUnit = TemperatureUnit.CELSIUS
                     maxVal = thermalImage.statistics?.max?.asCelsius()?.value
                 }
 
+                // Bitmap
+                streamer.update()
+                val dc = streamer.image ?: return@start
+                val bmp = BitmapAndroid.createBitmap(dc).bitMap
+
                 runOnUiThread {
                     imageView.setImageBitmap(bmp)
                     maxVal?.let { temp ->
-                        maxTempText.text = "Max: $temp °C"
-                        sparkAdapter.addPoint(temp.toFloat())
+                        maxTempText.text = "Max: ${"%.3f".format(temp)} °C"
+
+                        if (isLogging) {
+                            val now = System.currentTimeMillis()
+                            val intervalMs = ((intervalInput.text.toString().toDoubleOrNull() ?: 0.5) * 1000).toLong()
+                            if (now - lastLoggedTimeMs >= intervalMs) {
+                                lastLoggedTimeMs = now
+                                sparkAdapter.addPoint(temp.toFloat(), now)
+                                recordCountText.text = "${sparkAdapter.getLogs().size} Records"
+                            }
+                        }
                     }
                 }
             }, {})
-
-
         }
+
     }
 
     override fun onDestroy() {
